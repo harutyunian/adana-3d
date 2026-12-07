@@ -104,15 +104,10 @@ export function getGroundHeightAt(x: number, z: number): number {
   // Dancefloor top sits at Y = 0.004 m
   const onRunway =
     absX <= HALL_DIMS.dancefloorRunwayHalfWidth &&
-    z >= HALL_DIMS.dancefloorRunwayMinZ &&
+    z >= getStageFrontZ(x) - 0.04 &&
     z <= HALL_DIMS.dancefloorRunwayMaxZ;
-  const onWing =
-    absX <= HALL_DIMS.dancefloorWingOuterX &&
-    z >= HALL_DIMS.dancefloorWingMinZ &&
-    z <= HALL_DIMS.dancefloorWingMaxZ &&
-    z > getStageFrontZ(x);
 
-  return onRunway || onWing ? HALL_DIMS.dancefloorTopY : HALL_DIMS.floorY;
+  return onRunway ? HALL_DIMS.dancefloorTopY : HALL_DIMS.floorY;
 }
 
 /**

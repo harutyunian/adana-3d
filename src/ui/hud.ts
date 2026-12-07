@@ -46,6 +46,7 @@ const ZONE_LABELS: Record<TableSpec['zone'], string> = {
 };
 
 function formatTableDimensions(table: TableSpec): string {
+  if (table.shape === 'rect36') return '8.8 × 1.12 м';
   if (table.shape === 'oval18') return '3.1 × 1.5 м';
   if (table.shape === 'oval8') return '2.0 × 1.2 м';
   return 'Ø 1.8 м';
@@ -115,7 +116,7 @@ export class HallHud {
 
     this.specsEl = document.createElement('div');
     this.specsEl.className = 'adana-badge__specs';
-    this.specsEl.textContent = '28.4 × 51.5 × 10.2 м · 1088 мест · Танцпол ~307 м²';
+    this.specsEl.textContent = '28.4 × 51.5 × 10.2 м · 1058 мест · Танцпол ~281 м²';
 
     this.coordsEl = document.createElement('div');
     this.coordsEl.className = 'adana-badge__coords';
@@ -152,7 +153,7 @@ export class HallHud {
     layoutGroup.className = 'adana-segmented';
 
     const layoutOptions: ReadonlyArray<{ mode: LayoutMode; label: string }> = [
-      { mode: 'plan', label: 'План (61 стол / 1088 мест)' },
+      { mode: 'plan', label: 'План (31 стол / 1058 мест)' },
       { mode: 'photo', label: 'Как на фото (круглые)' },
     ];
     for (const opt of layoutOptions) {
@@ -359,8 +360,8 @@ export class HallHud {
     });
     this.specsEl.textContent =
       mode === 'plan'
-        ? '28.4 × 51.5 × 10.2 м · 1088 мест · Танцпол ~307 м²'
-        : '28.4 × 51.5 × 10.2 м · 44 стола / 528 мест · Танцпол ~307 м²';
+        ? '28.4 × 51.5 × 10.2 м · 1058 мест · Танцпол ~281 м²'
+        : '28.4 × 51.5 × 10.2 м · 44 стола / 528 мест · Танцпол ~281 м²';
   }
 
   public setLightingMood(mood: LightingMood): void {

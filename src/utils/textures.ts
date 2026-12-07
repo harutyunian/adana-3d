@@ -237,14 +237,15 @@ export function createDancefloorTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Linear tangent-space normal map for diamond-quilted navy velvet chair upholstery.
+ * Linear tangent-space normal map for diamond-quilted tufted black/midnight velvet upholstery.
  */
 export function createVelvetNormalTexture(): THREE.CanvasTexture {
   const size = 512;
   const [canvas, ctx] = makeCanvas(size, size);
   const img = ctx.createImageData(size, size);
   const data = img.data;
-  const cells = 4; // 4x4 diamond repeats
+  const cells = 3; // 3x3 diamond repeats (6 per UV unit with repeat 2x2)
+  const rand = seededRand(307);
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -257,16 +258,19 @@ export function createVelvetNormalTexture(): THREE.CanvasTexture {
       const fu = du - Math.floor(du) - 0.5;
       const fv = dv - Math.floor(dv) - 0.5;
 
-      // Pillow puff falloff inside diamond, pinched at edges (stitch lines)
-      const distEdge = Math.min(0.5 - Math.abs(fu), 0.5 - Math.abs(fv));
-      const stitchFactor = Math.min(1, distEdge / 0.08);
-      // Gradient of pillow height wrt (du, dv)
-      const gDu = -fu * 1.4 * stitchFactor;
-      const gDv = -fv * 1.4 * stitchFactor;
+      // Smooth plush pillow dome with crisp pinched stitch creases at diamond edges
+      const cu = Math.cos(fu * Math.PI);
+      const cv = Math.cos(fv * Math.PI);
+      const gDu = -Math.sin(fu * Math.PI) * cv * 1.15;
+      const gDv = -cu * Math.sin(fv * Math.PI) * 1.15;
+
+      // Fine velvet pile micro-nap
+      const napX = (rand() - 0.5) * 0.08;
+      const napY = (rand() - 0.5) * 0.08;
 
       // Rotate gradient back to (u, v): d/du = d/d(du)+d/d(dv), d/dv = d/d(du)-d/d(dv)
-      const nx = (gDu + gDv) * 0.45;
-      const ny = (gDu - gDv) * 0.45;
+      const nx = (gDu + gDv) * 0.42 + napX;
+      const ny = (gDu - gDv) * 0.42 + napY;
       const nz = 1.0;
       const len = Math.hypot(nx, ny, nz);
 
@@ -288,14 +292,14 @@ export function createVelvetNormalTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Linear roughness map matching the diamond-quilted velvet cushion seams.
+ * Linear roughness map matching the diamond-quilted tufted velvet cushion seams.
  */
 export function createVelvetRoughnessTexture(): THREE.CanvasTexture {
   const size = 512;
   const [canvas, ctx] = makeCanvas(size, size);
   const img = ctx.createImageData(size, size);
   const data = img.data;
-  const cells = 4;
+  const cells = 3;
   const rand = seededRand(303);
 
   for (let y = 0; y < size; y++) {
@@ -307,9 +311,9 @@ export function createVelvetRoughnessTexture(): THREE.CanvasTexture {
       const fu = du - Math.floor(du) - 0.5;
       const fv = dv - Math.floor(dv) - 0.5;
       const distEdge = Math.min(0.5 - Math.abs(fu), 0.5 - Math.abs(fv));
-      const inSeam = Math.max(0, 1 - distEdge / 0.055);
+      const inSeam = Math.max(0, 1 - distEdge / 0.07);
       const grain = (rand() - 0.5) * 0.06;
-      const roughness = Math.min(1, Math.max(0.5, 0.74 + inSeam * 0.22 + grain));
+      const roughness = Math.min(1, Math.max(0.55, 0.78 + inSeam * 0.18 + grain));
       const byte = Math.round(roughness * 255);
 
       const idx = (y * size + x) * 4;

@@ -140,8 +140,8 @@ function buildTableclothGeometry(
   exponent: number,
   height: number,
   pleatCount: number,
+  radialSegs = 96,
 ): THREE.BufferGeometry {
-  const radialSegs = 96;
   const skirtRings = 12;
   const yBase = 0.005;
 
@@ -284,9 +284,9 @@ function buildTableclothGeometry(
       const c = (r + 1) * stride + i;
       const d = (r + 1) * stride + i + 1;
 
-      // Perimeter runs CCW in (x, z), which makes (a, c, b) and (b, c, d) face +Y / outward
-      indices.push(a, c, b);
-      indices.push(b, c, d);
+      // Perimeter runs CW in (x, z) viewed from +Y, which makes (a, b, c) and (b, d, c) face +Y / outward
+      indices.push(a, b, c);
+      indices.push(b, d, c);
     }
   }
 
@@ -305,7 +305,19 @@ function buildTableclothGeometry(
 function getPlaceSettingsForShape(shape: TableShape): PlaceSettingSpec[] {
   const settings: PlaceSettingSpec[] = [];
 
-  if (shape === 'oval18') {
+  if (shape === 'rect36') {
+    const rx = HALL_DIMS.rect36Width * 0.5; // 0.56
+    const rz = HALL_DIMS.rect36Length * 0.5; // 4.40
+    const exp = 14;
+
+    for (let i = 0; i < 18; i++) {
+      const lz = -4.08 + i * 0.48;
+      const edgeX = rx * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(lz) / rz, exp)), 1 / exp);
+      const px = edgeX - 0.175;
+      settings.push({ x: -px, z: lz, inwardYaw: Math.PI * 0.5 });
+      settings.push({ x: px, z: lz, inwardYaw: -Math.PI * 0.5 });
+    }
+  } else if (shape === 'oval18') {
     const rx = HALL_DIMS.oval18Width * 0.5; // 0.75
     const rz = HALL_DIMS.oval18Length * 0.5; // 1.55
     const exp = 3.4;
@@ -388,6 +400,23 @@ function getPlaceSettingsForShape(shape: TableShape): PlaceSettingSpec[] {
 }
 
 function getCenterpiecesForShape(shape: TableShape): CenterpieceSpec {
+  if (shape === 'rect36') {
+    return {
+      candelabras: [
+        { x: 0, z: -3.15, yaw: 0 },
+        { x: 0, z: -1.05, yaw: Math.PI * 0.25 },
+        { x: 0, z: 1.05, yaw: 0 },
+        { x: 0, z: 3.15, yaw: Math.PI * 0.25 },
+      ],
+      fruitStands: [
+        { x: 0, z: -4.00, yaw: 0.3 },
+        { x: 0, z: -2.10, yaw: 1.1 },
+        { x: 0, z: 0.0, yaw: 1.9 },
+        { x: 0, z: 2.10, yaw: 2.7 },
+        { x: 0, z: 4.00, yaw: 0.7 },
+      ],
+    };
+  }
   if (shape === 'oval18') {
     return {
       candelabras: [
@@ -857,8 +886,15 @@ function buildBundleForShape(
   let rz: number;
   let exponent: number;
   let pleatCount: number;
+  let radialSegs = 96;
 
-  if (shape === 'oval18') {
+  if (shape === 'rect36') {
+    rx = HALL_DIMS.rect36Width * 0.5;
+    rz = HALL_DIMS.rect36Length * 0.5;
+    exponent = 14;
+    pleatCount = 64;
+    radialSegs = 128;
+  } else if (shape === 'oval18') {
     rx = HALL_DIMS.oval18Width * 0.5;
     rz = HALL_DIMS.oval18Length * 0.5;
     exponent = 3.4;
@@ -876,7 +912,7 @@ function buildBundleForShape(
   }
 
   const clothGeoms: THREE.BufferGeometry[] = [
-    buildTableclothGeometry(rx, rz, exponent, H, pleatCount),
+    buildTableclothGeometry(rx, rz, exponent, H, pleatCount, radialSegs),
   ];
   const porcelainGeoms: THREE.BufferGeometry[] = [];
   const goldGeoms: THREE.BufferGeometry[] = [];
@@ -972,13 +1008,13 @@ function buildBundleForShape(
 }
 
 /**
- * Builds instancing-ready geometry + material bundles for all three banquet table shapes:
- * `oval18` (3.10 × 1.50 × 0.76 m), `oval8` (2.00 × 1.20 × 0.76 m), and `round12` (Ø 1.80 × 0.76 m).
+ * Builds instancing-ready geometry + material bundles for all four banquet table shapes:
+ * `rect36` (8.80 × 1.12 × 0.76 m), `oval18` (3.10 × 1.50 × 0.76 m), `oval8` (2.00 × 1.20 × 0.76 m), and `round12` (Ø 1.80 × 0.76 m).
  * Each bundle merges sub-parts by material into 7 parts (~7 draw calls total per shape when instanced).
  */
 export function buildTableAssetBundles(): Record<TableShape, TableAssetBundle> {
   const materials = createSharedTableMaterials();
-  let remainingDisposes = 3;
+  let remainingDisposes = 4;
   const onDisposeBundle = () => {
     remainingDisposes -= 1;
     if (remainingDisposes <= 0) {
@@ -987,6 +1023,7 @@ export function buildTableAssetBundles(): Record<TableShape, TableAssetBundle> {
   };
 
   return {
+    rect36: buildBundleForShape('rect36', materials, onDisposeBundle),
     oval18: buildBundleForShape('oval18', materials, onDisposeBundle),
     oval8: buildBundleForShape('oval8', materials, onDisposeBundle),
     round12: buildBundleForShape('round12', materials, onDisposeBundle),

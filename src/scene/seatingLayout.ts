@@ -397,6 +397,7 @@ function buildLayoutModeGroup(
   modeGroup.name = `seating-${mode}-group`;
 
   const byShape: Record<TableShape, TableSpec[]> = {
+    rect36: [],
     oval18: [],
     oval8: [],
     round12: [],
@@ -420,7 +421,7 @@ function buildLayoutModeGroup(
   const scaleVec = new THREE.Vector3(1, 1, 1);
 
   // 1. Instance all table parts per TableShape
-  const shapes: TableShape[] = ['oval18', 'oval8', 'round12'];
+  const shapes: TableShape[] = ['rect36', 'oval18', 'oval8', 'round12'];
   for (const shape of shapes) {
     const shapeTables = byShape[shape];
     if (shapeTables.length === 0) {
@@ -519,7 +520,7 @@ function buildLayoutModeGroup(
 
 /**
  * Builds and assembles the full Adana Banquet Hall seating layout:
- * - Plan mode (`planGroup`, default): 61 tables (60 oval18 + 1 oval8) and 1,088 chairs
+ * - Plan mode (`planGroup`, default): 31 tables (28 rect36 + 2 oval18 + 1 oval8) and 1,058 chairs
  * - Photo mode (`photoGroup`, toggleable): 44 round12 tables and 528 chairs
  * - Rear semicircular VIP arch marble & gold floor trim
  * - Foreground/entrance welcome floral table
@@ -567,9 +568,9 @@ export function buildSeatingLayout(scene: THREE.Scene): SeatingLayoutResult {
   );
 
   // Strict programmatic verification of blueprint counts
-  if (TABLE_LAYOUT_PLAN.length !== 61 || planOutput.chairCount !== 1088) {
+  if (TABLE_LAYOUT_PLAN.length !== 31 || planOutput.chairCount !== 1058) {
     throw new Error(
-      `Seating layout verification failed: expected 61 tables & 1088 chairs in plan mode, got ${TABLE_LAYOUT_PLAN.length} tables & ${planOutput.chairCount} chairs.`,
+      `Seating layout verification failed: expected 31 tables & 1058 chairs in plan mode, got ${TABLE_LAYOUT_PLAN.length} tables & ${planOutput.chairCount} chairs.`,
     );
   }
   console.info(
@@ -600,6 +601,13 @@ export function buildSeatingLayout(scene: THREE.Scene): SeatingLayoutResult {
 
   // Sleek glowing gold highlight outline ring for selected table
   const ringCoreGeoms: Record<TableShape, THREE.BufferGeometry> = {
+    rect36: buildSuperellipseRingGeometry(
+      HALL_DIMS.rect36Width * 0.5 + 0.58,
+      HALL_DIMS.rect36Length * 0.5 + 0.58,
+      14,
+      0.06,
+      96,
+    ),
     oval18: buildSuperellipseRingGeometry(
       HALL_DIMS.oval18Width * 0.5 + 0.58,
       HALL_DIMS.oval18Length * 0.5 + 0.58,
@@ -624,6 +632,13 @@ export function buildSeatingLayout(scene: THREE.Scene): SeatingLayoutResult {
   };
 
   const ringHaloGeoms: Record<TableShape, THREE.BufferGeometry> = {
+    rect36: buildSuperellipseRingGeometry(
+      HALL_DIMS.rect36Width * 0.5 + 0.58,
+      HALL_DIMS.rect36Length * 0.5 + 0.58,
+      14,
+      0.20,
+      96,
+    ),
     oval18: buildSuperellipseRingGeometry(
       HALL_DIMS.oval18Width * 0.5 + 0.58,
       HALL_DIMS.oval18Length * 0.5 + 0.58,
@@ -749,6 +764,7 @@ export function buildSeatingLayout(scene: THREE.Scene): SeatingLayoutResult {
       mat.dispose();
     }
 
+    tableBundles.rect36.dispose();
     tableBundles.oval18.dispose();
     tableBundles.oval8.dispose();
     tableBundles.round12.dispose();

@@ -117,7 +117,7 @@ function buildCarpetFloor(
 }
 
 /**
- * Builds the ~307 m² T-shaped marble dancefloor (Y = 0.004) clipped cleanly along the curved stage apron,
+ * Builds the ~281 m² rectangular central marble dancefloor (Y = 0.004) clipped cleanly along the curved stage apron,
  * plus a sleek dark-charcoal and brushed-gold perimeter trim molding.
  */
 function buildDancefloor(
@@ -126,26 +126,20 @@ function buildDancefloor(
 ): THREE.Mesh {
   const runwayHalfW = HALL_DIMS.dancefloorRunwayHalfWidth; // 5.00
   const runwayMaxZ = HALL_DIMS.dancefloorRunwayMaxZ; // +6.80
-  const wingOuterX = HALL_DIMS.dancefloorWingOuterX; // 8.00
-  const wingMaxZ = HALL_DIMS.dancefloorWingMaxZ; // -13.20
 
   // Small overlap (0.04 m) tucked neatly under the vertical stage front riser so there is no gap
-  const stageMeetZ = (x: number): number => Math.max(HALL_DIMS.dancefloorWingMinZ, getStageFrontZ(x) - 0.04);
+  const stageMeetZ = (x: number): number => getStageFrontZ(x) - 0.04;
 
   // Build 2D Shape in (x, -z) so rotateX(-PI/2) puts (x, 0, z) with upward +Y normal
   const perimeterXZ: Array<[number, number]> = [];
   const curveSteps = 32;
   for (let i = 0; i <= curveSteps; i++) {
     const t = i / curveSteps;
-    const x = -wingOuterX + t * (wingOuterX * 2);
+    const x = -runwayHalfW + t * (runwayHalfW * 2);
     perimeterXZ.push([x, stageMeetZ(x)]);
   }
-  perimeterXZ.push([wingOuterX, wingMaxZ]);
-  perimeterXZ.push([runwayHalfW, wingMaxZ]);
   perimeterXZ.push([runwayHalfW, runwayMaxZ]);
   perimeterXZ.push([-runwayHalfW, runwayMaxZ]);
-  perimeterXZ.push([-runwayHalfW, wingMaxZ]);
-  perimeterXZ.push([-wingOuterX, wingMaxZ]);
 
   const shape = new THREE.Shape();
   shape.moveTo(perimeterXZ[0][0], -perimeterXZ[0][1]);
@@ -157,7 +151,8 @@ function buildDancefloor(
   const floorGeom = new THREE.ShapeGeometry(shape, 1);
   floorGeom.rotateX(-Math.PI / 2);
 
-  // Normalize UVs smoothly across [-8, +8] × [-20.20, +6.80]
+  // Map X ∈ [-5.00, +5.00] to u ∈ [0.1875, 0.8125] (where sweeping dark Art Deco ribbons live)
+  // and z ∈ [-20.20, +6.80] to v ∈ [1, 0]
   const posAttr = floorGeom.getAttribute('position');
   const uvArray = new Float32Array(posAttr.count * 2);
   const minZ = -20.20;
@@ -165,7 +160,8 @@ function buildDancefloor(
   for (let i = 0; i < posAttr.count; i++) {
     const x = posAttr.getX(i);
     const z = posAttr.getZ(i);
-    uvArray[i * 2] = THREE.MathUtils.clamp((x + wingOuterX) / (wingOuterX * 2), 0, 1);
+    const uNorm = (x + runwayHalfW) / (runwayHalfW * 2);
+    uvArray[i * 2] = THREE.MathUtils.clamp(0.1875 + uNorm * (0.8125 - 0.1875), 0.1875, 0.8125);
     uvArray[i * 2 + 1] = THREE.MathUtils.clamp((runwayMaxZ - z) / zSpan, 0, 1);
   }
   floorGeom.setAttribute('uv', new THREE.BufferAttribute(uvArray, 2));
@@ -198,15 +194,11 @@ function buildDancefloor(
   const charcoalTrimGeoms: THREE.BufferGeometry[] = [];
   const goldTrimGeoms: THREE.BufferGeometry[] = [];
 
-  // Exposed edge polyline from (-8, stageMeetZ(-8)) -> (-8, -13.2) -> (-5, -13.2) -> (-5, +6.8) -> (+5, +6.8) -> (+5, -13.2) -> (+8, -13.2) -> (+8, stageMeetZ(8))
+  // Exposed edge polyline: (-5, stageMeetZ(-5)) -> (-5, +6.8) -> (+5, +6.8) -> (+5, stageMeetZ(5))
   const trimSegments: Array<[[number, number], [number, number]]> = [
-    [[-wingOuterX, stageMeetZ(-wingOuterX)], [-wingOuterX, wingMaxZ]],
-    [[-wingOuterX, wingMaxZ], [-runwayHalfW, wingMaxZ]],
-    [[-runwayHalfW, wingMaxZ], [-runwayHalfW, runwayMaxZ]],
+    [[-runwayHalfW, stageMeetZ(-runwayHalfW)], [-runwayHalfW, runwayMaxZ]],
     [[-runwayHalfW, runwayMaxZ], [runwayHalfW, runwayMaxZ]],
-    [[runwayHalfW, runwayMaxZ], [runwayHalfW, wingMaxZ]],
-    [[runwayHalfW, wingMaxZ], [wingOuterX, wingMaxZ]],
-    [[wingOuterX, wingMaxZ], [wingOuterX, stageMeetZ(wingOuterX)]],
+    [[runwayHalfW, runwayMaxZ], [runwayHalfW, stageMeetZ(runwayHalfW)]],
   ];
 
   for (const [[x1, z1], [x2, z2]] of trimSegments) {
@@ -962,9 +954,9 @@ function buildDimensionsOverlay(
   heightLabel.position.set(-12.20, 5.10, -5.00);
   dimensionsGroup.add(heightLabel);
 
-  // 4. Dancefloor area badge: Танцпол ~307 м²
+  // 4. Dancefloor area badge: Танцпол ~281 м²
   addSegmentWithTicks([-5.00, 0.06, -6.00], [5.00, 0.06, -6.00], [0, 0, 1], 0.28);
-  const danceLabel = createDimensionLabelSprite('Танцпол ~307 м²', 3.7, 0.85, store);
+  const danceLabel = createDimensionLabelSprite('Танцпол ~281 м²', 3.7, 0.85, store);
   danceLabel.position.set(0, 1.35, -6.00);
   dimensionsGroup.add(danceLabel);
 
@@ -995,7 +987,7 @@ function buildDimensionsOverlay(
 
 /**
  * Builds the architectural shell of Adana Banquet Hall:
- * Art Deco carpet, ~307 m² glossy marble dancefloor, symmetrical side walls with pilasters,
+ * Art Deco carpet, ~281 m² glossy marble dancefloor, symmetrical side walls with pilasters,
  * 3D Art Deco medallions, pleated velvet curtains, glowing corner window portals, rear entrance wall,
  * plus toggleable 1.75 m human silhouettes and 3D dimension lines.
  */

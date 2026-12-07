@@ -4,7 +4,7 @@ export type LayoutMode = 'plan' | 'photo';
 
 export type LightingMood = 'reception' | 'banquet' | 'concert';
 
-export type TableShape = 'oval18' | 'oval8' | 'round12';
+export type TableShape = 'rect36' | 'oval18' | 'oval8' | 'round12';
 
 export type TableZone = 'left' | 'right' | 'center' | 'arch' | 'rear';
 
@@ -25,6 +25,8 @@ export interface TableSpec {
   width: number;
   /** Local Z-axis length of the tabletop in meters */
   length: number;
+  /** Optional extra chair placed at a table end */
+  extraEndChair?: 'south';
 }
 
 /**

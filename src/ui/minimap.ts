@@ -159,25 +159,20 @@ export class HallMinimap {
       ctx.stroke();
     }
 
-    // 2. ~307 m² T-shaped Dancefloor
+    // 2. ~281 m² Rectangular Dancefloor
     ctx.beginPath();
-    const wingX = HALL_DIMS.dancefloorWingOuterX;
     const runwayX = HALL_DIMS.dancefloorRunwayHalfWidth;
     const steps = 20;
     for (let i = 0; i <= steps; i++) {
-      const wx = -wingX + (i / steps) * wingX * 2;
-      const wz = Math.max(HALL_DIMS.dancefloorWingMinZ, getStageFrontZ(wx));
+      const wx = -runwayX + (i / steps) * runwayX * 2;
+      const wz = getStageFrontZ(wx);
       const [px, py] = this.worldToCanvas(wx, wz);
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
     const pts: Array<[number, number]> = [
-      [wingX, HALL_DIMS.dancefloorWingMaxZ],
-      [runwayX, HALL_DIMS.dancefloorWingMaxZ],
       [runwayX, HALL_DIMS.dancefloorRunwayMaxZ],
       [-runwayX, HALL_DIMS.dancefloorRunwayMaxZ],
-      [-runwayX, HALL_DIMS.dancefloorWingMaxZ],
-      [-wingX, HALL_DIMS.dancefloorWingMaxZ],
     ];
     for (const [wx, wz] of pts) {
       const [px, py] = this.worldToCanvas(wx, wz);
@@ -253,6 +248,8 @@ export class HallMinimap {
       ctx.beginPath();
       if (table.shape === 'round12') {
         ctx.arc(0, 0, rw, 0, Math.PI * 2);
+      } else if (table.shape === 'rect36') {
+        ctx.roundRect(-rw, -rl, rw * 2, rl * 2, Math.min(rw, rl) * 0.35);
       } else {
         ctx.ellipse(0, 0, rw, rl, 0, 0, Math.PI * 2);
       }

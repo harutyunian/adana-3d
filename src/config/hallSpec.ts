@@ -50,7 +50,7 @@ export const HALL_DIMS = {
   trussMinY: 9.60,
   ceilingY: 10.20,
 
-  // Dancefloor (~307 m²)
+  // Dancefloor (~281 m²)
   dancefloorRunwayHalfWidth: 5.00,
   dancefloorRunwayMinZ: -18.20,
   dancefloorRunwayMaxZ: 6.80,
@@ -58,7 +58,7 @@ export const HALL_DIMS = {
   dancefloorWingInnerX: 5.00,
   dancefloorWingMinZ: -22.00,
   dancefloorWingMaxZ: -13.20,
-  dancefloorTotalAreaM2: 307,
+  dancefloorTotalAreaM2: 281,
 
   // Rear semicircular arch zone
   archHalfWidth: 4.95,
@@ -69,6 +69,8 @@ export const HALL_DIMS = {
 
   // Furniture dimensions
   tableHeight: 0.76,
+  rect36Width: 1.12,
+  rect36Length: 8.80,
   oval18Width: 1.50,
   oval18Length: 3.10,
   oval8Width: 2.00,
@@ -106,7 +108,14 @@ export const STAGE_CURVE_POINTS: ReadonlyArray<[number, number]> = Array.from(
   },
 );
 
-const WING_ROWS_Z = [
+const WING_ROWS_Z = [-12.30, -2.10, 8.10, 18.30] as const;
+const LEFT_COLS_X = [-12.45, -9.60, -6.75] as const;
+const RIGHT_COLS_X = [6.75, 9.60, 12.45] as const;
+
+const CENTER_COLS_X = [-3.75, -1.25, 1.25, 3.75] as const;
+const CENTER_ROW_Z = 11.40;
+
+const PHOTO_WING_ROWS_Z = [
   -15.60,
   -10.95,
   -6.30,
@@ -118,75 +127,70 @@ const WING_ROWS_Z = [
   21.60,
 ] as const;
 
-const LEFT_COLS_X = [-12.45, -9.50, -6.55] as const;
-const RIGHT_COLS_X = [6.55, 9.50, 12.45] as const;
-
 function buildPlanLayout(): TableSpec[] {
   const tables: TableSpec[] = [];
   let nextId = 1;
 
-  // Left Wing: 26 × oval18
+  // Left Wing: 12 × rect36 (4 rows × 3 cols; row 3 has 1 extra south end chair = 37 seats)
   WING_ROWS_Z.forEach((z, rowIdx) => {
-    const cols = rowIdx === 0 ? [-12.45, -9.50] : LEFT_COLS_X;
-    cols.forEach((x) => {
+    LEFT_COLS_X.forEach((x) => {
       const id = nextId++;
+      const isBottomRow = rowIdx === 3;
       tables.push({
         id,
         label: `Стол №${id}`,
         zone: 'left',
-        shape: 'oval18',
+        shape: 'rect36',
         x,
         z,
         rotationY: 0,
-        seats: 18,
-        width: HALL_DIMS.oval18Width,
-        length: HALL_DIMS.oval18Length,
+        seats: isBottomRow ? 37 : 36,
+        width: HALL_DIMS.rect36Width,
+        length: HALL_DIMS.rect36Length,
+        ...(isBottomRow ? { extraEndChair: 'south' as const } : {}),
       });
     });
   });
 
-  // Right Wing: 26 × oval18 (mirror of left wing)
+  // Right Wing: 12 × rect36 (mirror of left wing; row 3 has 1 extra south end chair = 37 seats)
   WING_ROWS_Z.forEach((z, rowIdx) => {
-    const cols = rowIdx === 0 ? [9.50, 12.45] : RIGHT_COLS_X;
-    cols.forEach((x) => {
+    RIGHT_COLS_X.forEach((x) => {
       const id = nextId++;
+      const isBottomRow = rowIdx === 3;
       tables.push({
         id,
         label: `Стол №${id}`,
         zone: 'right',
-        shape: 'oval18',
+        shape: 'rect36',
         x,
         z,
         rotationY: 0,
-        seats: 18,
-        width: HALL_DIMS.oval18Width,
-        length: HALL_DIMS.oval18Length,
+        seats: isBottomRow ? 37 : 36,
+        width: HALL_DIMS.rect36Width,
+        length: HALL_DIMS.rect36Length,
+        ...(isBottomRow ? { extraEndChair: 'south' as const } : {}),
       });
     });
   });
 
-  // Center Zone below dancefloor: 6 × oval18 (Rows 7 & 8)
-  const centerRowsZ = [9.25, 13.90] as const;
-  const centerColsX = [-3.05, 0.00, 3.05] as const;
-  centerRowsZ.forEach((z) => {
-    centerColsX.forEach((x) => {
-      const id = nextId++;
-      tables.push({
-        id,
-        label: `Стол №${id}`,
-        zone: 'center',
-        shape: 'oval18',
-        x,
-        z,
-        rotationY: 0,
-        seats: 18,
-        width: HALL_DIMS.oval18Width,
-        length: HALL_DIMS.oval18Length,
-      });
+  // Center Zone below dancefloor, above VIP arch: 4 × rect36
+  CENTER_COLS_X.forEach((x) => {
+    const id = nextId++;
+    tables.push({
+      id,
+      label: `Стол №${id}`,
+      zone: 'center',
+      shape: 'rect36',
+      x,
+      z: CENTER_ROW_Z,
+      rotationY: 0,
+      seats: 36,
+      width: HALL_DIMS.rect36Width,
+      length: HALL_DIMS.rect36Length,
     });
   });
 
-  // Rear Semicircular Arch Zone: Tables #59 & #60 (oval18) + Table #61 (oval8)
+  // Rear Semicircular Arch Zone: Tables #29 & #30 (oval18) + Table #31 (oval8)
   const archOval18X = [-1.65, 1.65] as const;
   archOval18X.forEach((x) => {
     const id = nextId++;
@@ -222,19 +226,19 @@ function buildPlanLayout(): TableSpec[] {
 }
 
 /**
- * Blueprint seating plan: 61 tables (60 × oval18 + 1 × oval8) = 1088 seats.
+ * Blueprint seating plan: 31 tables (28 × rect36 + 2 × oval18 + 1 × oval8) = 1058 seats.
  */
 export const TABLE_LAYOUT_PLAN: readonly TableSpec[] = buildPlanLayout();
 
-if (TABLE_LAYOUT_PLAN.length !== 61) {
+if (TABLE_LAYOUT_PLAN.length !== 31) {
   throw new Error(
-    `TABLE_LAYOUT_PLAN must contain exactly 61 tables, got ${TABLE_LAYOUT_PLAN.length}`,
+    `TABLE_LAYOUT_PLAN must contain exactly 31 tables, got ${TABLE_LAYOUT_PLAN.length}`,
   );
 }
 const planSeatTotal = TABLE_LAYOUT_PLAN.reduce((sum, t) => sum + t.seats, 0);
-if (planSeatTotal !== 1088) {
+if (planSeatTotal !== 1058) {
   throw new Error(
-    `TABLE_LAYOUT_PLAN must total exactly 1088 seats, got ${planSeatTotal}`,
+    `TABLE_LAYOUT_PLAN must total exactly 1058 seats, got ${planSeatTotal}`,
   );
 }
 
@@ -243,7 +247,7 @@ function buildPhotoLayout(): TableSpec[] {
   let nextId = 1;
 
   // Left Wing: 1 table in row 1 (outside dancefloor shoulder wing) + 8 rows × 2 = 17 tables
-  WING_ROWS_Z.forEach((z, rowIdx) => {
+  PHOTO_WING_ROWS_Z.forEach((z, rowIdx) => {
     const cols = rowIdx === 0 ? [-11.50] : [-11.90, -7.70];
     cols.forEach((x) => {
       const id = nextId++;
@@ -263,7 +267,7 @@ function buildPhotoLayout(): TableSpec[] {
   });
 
   // Right Wing: mirror of left wing = 17 tables
-  WING_ROWS_Z.forEach((z, rowIdx) => {
+  PHOTO_WING_ROWS_Z.forEach((z, rowIdx) => {
     const cols = rowIdx === 0 ? [11.50] : [7.70, 11.90];
     cols.forEach((x) => {
       const id = nextId++;
@@ -350,7 +354,16 @@ function deterministicUnit(seedA: number, seedB: number): number {
 export function computeChairSlotsForTable(table: TableSpec): ChairSlot[] {
   const localSlots: Array<{ lx: number; lz: number; targetX: number; targetZ: number }> = [];
 
-  if (table.shape === 'oval18') {
+  if (table.shape === 'rect36') {
+    for (let i = 0; i < 18; i++) {
+      const lz = -4.08 + i * 0.48;
+      localSlots.push({ lx: -0.81, lz, targetX: 0, targetZ: lz });
+      localSlots.push({ lx: 0.81, lz, targetX: 0, targetZ: lz });
+    }
+    if (table.extraEndChair === 'south') {
+      localSlots.push({ lx: 0, lz: 4.68, targetX: 0, targetZ: 3.5 });
+    }
+  } else if (table.shape === 'oval18') {
     const zSteps = [-1.29, -0.86, -0.43, 0.0, 0.43, 0.86, 1.29];
     for (const lz of zSteps) {
       const taper = 0.07 * Math.pow(lz / 1.55, 2);
